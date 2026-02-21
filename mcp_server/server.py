@@ -11,6 +11,8 @@ from user_client import UserClient
 #       - host is "0.0.0.0",
 #       - port is 8005,
 # 2. Create UserClient
+mcp = FastMCP(name="users-management-mcp-server", host="0.0.0.0", port=8005)
+user_client = UserClient()
 
 
 # ==================== TOOLS ====================
@@ -27,6 +29,40 @@ from user_client import UserClient
 # 4. `add_user`:-
 # 5. `update_user`:-
 
+@mcp.tool()
+async def get_user_by_id(user_id: int) -> str:
+    """Get a user by their ID from the user management service."""
+    return await user_client.get_user(user_id)
+
+
+@mcp.tool()
+async def delete_user(user_id: int) -> str:
+    """Delete a user by their ID from the user management service."""
+    return await user_client.delete_user(user_id)
+
+
+@mcp.tool()
+async def search_user(
+    name: str | None = None,
+    surname: str | None = None,
+    email: str | None = None,
+    gender: str | None = None,
+) -> str:
+    """Search for users in the user management service by name, surname, email, or gender."""
+    return await user_client.search_users(name=name, surname=surname, email=email, gender=gender)
+
+
+@mcp.tool()
+async def add_user(user_create_model: UserCreate) -> str:
+    """Add a new user to the user management service."""
+    return await user_client.add_user(user_create_model)
+
+
+@mcp.tool()
+async def update_user(user_id: int, user_update_model: UserUpdate) -> str:
+    """Update an existing user in the user management service."""
+    return await user_client.update_user(user_id, user_update_model)
+
 # ==================== MCP RESOURCES ====================
 
 #TODO:
@@ -40,6 +76,11 @@ from user_client import UserClient
 # 2. You need to get `flow.png` picture from `mcp_server` folder and return it as bytes.
 # 3. Don't forget to provide resource description
 
+@mcp.resource(uri="users-management://flow-diagram", mime_type="image/png")
+async def get_flow_diagram() -> bytes:
+    """Flow diagram showing the user management service architecture and processes."""
+    flow_diagram_path = Path(__file__).parent / "flow.png"
+    return flow_diagram_path.read_bytes()
 
 # ==================== MCP PROMPTS ====================
 
@@ -50,8 +91,10 @@ from user_client import UserClient
 # Prompts are prepared, you need just properly return them and provide descriptions of them"
 
 # Helps users formulate effective search queries
-"""
-You are helping users search through a dynamic user database. The database contains 
+@mcp.prompt(name="search_users_guide")
+async def search_users_guide() -> str:
+    """Helps users formulate effective search queries for the user database."""
+    return """You are helping users search through a dynamic user database. The database contains 
 realistic synthetic user profiles with the following searchable fields:
 
 ## Available Search Parameters
@@ -102,8 +145,10 @@ why certain approaches might be more effective for their goals.
 
 
 # Guides creation of realistic user profiles
-"""
-You are helping create realistic user profiles for the system. Follow these guidelines 
+@mcp.prompt(name="create_users_guide")
+async def create_users_guide() -> str:
+    """Guides creation of realistic user profiles."""
+    return """You are helping create realistic user profiles for the system. Follow these guidelines 
 to ensure data consistency and realism.
 
 ## Required Fields
@@ -177,4 +222,4 @@ When creating profiles, aim for diversity in:
 if __name__ == "__main__":
     #TODO:
     # Run server with `transport="streamable-http"`
-    raise NotImplementedError()
+    mcp.run(transport="streamable-http")
